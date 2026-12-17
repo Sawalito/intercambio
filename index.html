@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Intercambio de regalos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root {
+    --bg: #f7f3ee; --card: #ffffff; --ink: #1f2a2e; --muted: #6b7478;
+    --red: #b4302b; --red-soft: #f6dfdc; --green: #1f6b4f; --green-soft: #dcefe6;
+    --line: #e6e0d8; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--red); color: #fff; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
+  header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 20px; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; }
+  h2 { font-size: 1.15rem; margin: 28px 0 10px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+  a.card { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  a.card:hover { border-color: var(--red); transform: translateY(-1px); }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .btn { display: inline-block; border: 0; border-radius: 10px; padding: 11px 18px; font: inherit; font-weight: 600; cursor: pointer; background: var(--red); color: #fff; text-decoration: none; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.alt { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.green { background: var(--green); }
+  .btn.small { padding: 6px 12px; font-size: .9rem; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  textarea { min-height: 180px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 6px 12px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-weight: 600; font-size: .95rem; }
+  .chip.done { background: #eee; color: var(--muted); text-decoration: line-through; font-weight: 500; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; text-align: center; }
+  .stat b { display: block; font-size: 1.9rem; line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; min-width: 90px; }
+  .bar > i { display: block; height: 100%; background: var(--green); }
+  .warn { background: #fff7e0; border: 1px solid #f0d58a; border-radius: var(--radius); padding: 14px 16px; margin: 14px 0; }
+  .err { background: var(--red-soft); color: var(--red); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+  .linkrow { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .linkrow:last-child { border-bottom: 0; }
+  .linkrow b { min-width: 110px; }
+  .linkrow code { flex: 1; min-width: 180px; font-size: .78rem; background: #f3f0eb; padding: 6px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+  .reveal { text-align: center; padding: 34px 20px; }
+  .paper { display: inline-block; margin: 18px 0; padding: 26px 40px; background: #fffdf5; border: 2px dashed var(--red); border-radius: 12px; font-size: 2rem; font-weight: 800; color: var(--red); transform: rotate(-1.5deg); }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .empty { color: var(--muted); text-align: center; padding: 30px; }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 30px 20px; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="#/">🎁 Intercambio</a><a href="#/nuevo" class="btn alt small" style="color:var(--ink)">+ Nuevo</a></div></header>
+<main class="wrap" id="app"></main>
+<footer>Nadie (ni quien organiza) puede ver quién le tocó a quién. Cada persona solo ve su propio papel.</footer>
+
+<script>
+const SUPABASE_URL = "https://hdkahdiboajvoelwtbat.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ReCrqNNTH7u4jNGxZRJy5w_MmLr9ei8"; // llave pública: solo puede llamar las funciones RPC
+const POLL_MS = 4000;
+
+const app = document.getElementById("app");
+let pollTimer = null;
+
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!r.ok) throw new Error((data && data.message) || "Error de conexión");
+  return data;
+}
+
+// Construcción segura de DOM (los nombres nunca se insertan como HTML)
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const render = (...nodes) => app.replaceChildren(...nodes);
+const errorBox = (e) => h("div", { class: "err" }, e.message || String(e));
+const fmtDate = (s) => new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+const linkFor = (token) => `${location.origin}${location.pathname}#/p/${token}`;
+const adminKey = (id) => `intercambio-admin-${id}`;
+
+function poll(fn) {
+  stopPoll();
+  const tick = async () => { if (!document.hidden) await fn().catch(() => {}); };
+  pollTimer = setInterval(tick, POLL_MS);
+}
+function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = h("textarea", {}, text); document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+  const old = btn.textContent; btn.textContent = "¡Copiado!"; setTimeout(() => (btn.textContent = old), 1400);
+}
+
+// ---------- Vistas ----------
+async function viewHome() {
+  const list = h("div", {}, h("div", { class: "empty" }, "Cargando…"));
+  render(
+    h("h1", {}, "Nuestros intercambios"),
+    h("p", { class: "sub" }, "Elige un intercambio para ver quién falta por sacar su papel. ", h("span", { class: "live" }, "en vivo")),
+    list,
+  );
+  async function load() {
+    const rows = await rpc("list_exchanges");
+    if (!rows.length) {
+      list.replaceChildren(h("div", { class: "card empty" }, "Aún no hay intercambios. ", h("a", { href: "#/nuevo" }, "Crea el primero")));
+      return;
+    }
+    list.replaceChildren(...rows.map((r) =>
+      h("a", { class: "card", href: `#/i/${r.id}` },
+        h("div", {}, h("b", {}, r.name), h("div", { class: "meta" }, `${fmtDate(r.created_at)} · ${r.total} personas`)),
+        h("div", { style: "text-align:right" },
+          h("div", { class: "meta" }, r.drawn === r.total ? "¡Completo! 🎉" : `${r.total - r.drawn} por sacar`),
+          h("div", { class: "bar" }, h("i", { style: `width:${(100 * r.drawn) / r.total}%` })))
+      )));
+  }
+  try { await load(); poll(load); } catch (e) { list.replaceChildren(errorBox(e)); }
+}
+
+function viewNew() {
+  const err = h("div");
+  const name = h("input", { placeholder: "Ej. Navidad 2026 – Familia", maxlength: 80, required: true });
+  const names = h("textarea", { placeholder: "Una persona por línea\nAna\nBeto\nCarla\n…" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Crear y repartir papeles");
+  const form = h("form", { class: "card", onsubmit: async (ev) => {
+    ev.preventDefault(); err.replaceChildren();
+    const list = names.value.split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+    const dupes = list.filter((x, i) => list.findIndex((y) => y.toLowerCase() === x.toLowerCase()) !== i);
+    if (dupes.length) return err.replaceChildren(errorBox(new Error(`Nombre repetido: ${dupes[0]}. Agrega un apellido o inicial.`)));
+    if (list.length < 3) return err.replaceChildren(errorBox(new Error("Se necesitan al menos 3 personas.")));
+    btn.disabled = true; btn.textContent = "Creando…";
+    try {
+      const res = await rpc("create_exchange", { p_name: name.value, p_names: list });
+      localStorage.setItem(adminKey(res.exchange_id), res.admin_token);
+      viewCreated(res, name.value.trim());
+    } catch (e) { err.replaceChildren(errorBox(e)); btn.disabled = false; btn.textContent = "Crear y repartir papeles"; }
+  }},
+    h("label", {}, "Nombre del intercambio"), name,
+    h("label", {}, "Participantes"), names,
+    h("p", { class: "meta" }, "Los papeles se reparten al crear: nadie se saca a sí mismo y a todos les toca alguien."),
+    err, btn);
+  render(h("h1", {}, "Nuevo intercambio"), h("p", { class: "sub" }, "Escribe los nombres de todas las personas que participan."), form);
+}
+
+function viewCreated(res, title) {
+  stopPoll();
+  const all = res.links.map((l) => `${l.name}: ${linkFor(l.token)}`).join("\n");
+  render(
+    h("h1", {}, `✅ ${title}`),
+    h("div", { class: "warn" },
+      h("b", {}, "Importante: estos enlaces solo se muestran una vez. "),
+      "Envía a cada persona SOLO su enlace (por WhatsApp, mensaje privado, etc.). Si abres un enlace que no es tuyo, verás su papel y quedará marcado como ya sacado, a la vista de todos."),
+    h("div", { class: "card" },
+      ...res.links.map((l) => {
+        const url = linkFor(l.token);
+        const b = h("button", { class: "btn small alt", onclick: (e) => copy(url, e.target) }, "Copiar");
+        const wa = h("a", { class: "btn small green", target: "_blank", rel: "noopener",
+          href: `https://wa.me/?text=${encodeURIComponent(`🎁 ${l.name}, este es tu enlace secreto para el intercambio "${title}". No lo compartas: ${url}`)}` }, "WhatsApp");
+        return h("div", { class: "linkrow" }, h("b", {}, l.name), h("code", {}, url), b, wa);
+      })),
+    h("div", { class: "row" },
+      h("button", { class: "btn alt", onclick: (e) => copy(all, e.target) }, "Copiar todos"),
+      h("a", { class: "btn", href: `#/i/${res.exchange_id}` }, "Ir al intercambio →")),
+  );
+}
+
+async function viewExchange(id) {
+  const body = h("div", {}, h("div", { class: "empty" }, "Cargando…"));
+  render(body);
+  const admin = localStorage.getItem(adminKey(id));
+  const adminArea = h("div");
+  let adminShown = false;
+
+  async function load() {
+    const s = await rpc("exchange_status", { p_id: id });
+    if (!s) { stopPoll(); body.replaceChildren(errorBox(new Error("Este intercambio no existe."))); return; }
+    const drawn = s.total - s.papers_left;
+    body.replaceChildren(
+      h("h1", {}, s.name),
+      h("p", { class: "sub" }, `Creado el ${fmtDate(s.created_at)} `, h("span", { class: "live" }, "se actualiza en vivo")),
+      h("div", { class: "stats" },
+        h("div", { class: "stat" }, h("b", {}, s.total), h("span", {}, "participantes")),
+        h("div", { class: "stat" }, h("b", {}, drawn), h("span", {}, "ya sacaron")),
+        h("div", { class: "stat" }, h("b", {}, s.papers_left), h("span", {}, "papeles disponibles"))),
+      h("h2", {}, `Siguen disponibles (${s.pending.length})`),
+      s.pending.length
+        ? h("div", { class: "chips" }, s.pending.map((n) => h("span", { class: "chip" }, n)))
+        : h("div", { class: "card empty" }, "🎉 ¡Todos sacaron su papel!"),
+      s.done.length ? [h("h2", {}, `Ya sacaron (${s.done.length})`), h("div", { class: "chips" }, s.done.map((n) => h("span", { class: "chip done" }, n)))] : null,
+      h("p", { class: "meta", style: "margin-top:22px" }, "Para sacar tu papel abre el enlace secreto que te envió quien organiza. Los nombres de los papeles restantes nunca se muestran: así nadie puede deducir a quién le tocó quién."),
+      adminArea,
+    );
+    if (admin && !adminShown) { adminShown = true; renderAdmin(s); }
+  }
+
+  function renderAdmin(s) {
+    const out = h("div");
+    const sel = h("select", { style: "font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line)" },
+      s.pending.map((n) => h("option", { value: n }, n)));
+    adminArea.replaceChildren(h("h2", {}, "Organizador"), h("div", { class: "card" },
+      h("p", { class: "meta", style: "margin-top:0" }, "Solo tú ves esto (este navegador creó el intercambio). No puedes ver asignaciones."),
+      s.pending.length ? h("div", { class: "row" },
+        h("span", {}, "¿Alguien perdió su enlace?"), sel,
+        h("button", { class: "btn small alt", onclick: async () => {
+          try {
+            const t = await rpc("reset_link", { p_admin_token: admin, p_exchange: id, p_name: sel.value });
+            const url = linkFor(t);
+            out.replaceChildren(h("div", { class: "linkrow" }, h("b", {}, sel.value), h("code", {}, url),
+              h("button", { class: "btn small alt", onclick: (e) => copy(url, e.target) }, "Copiar")),
+              h("p", { class: "meta" }, "El enlace anterior de esta persona ya no funciona."));
+          } catch (e) { out.replaceChildren(errorBox(e)); }
+        }}, "Generar nuevo enlace")) : null,
+      out,
+      h("div", { class: "row", style: "margin-top:14px" },
+        h("button", { class: "btn small", onclick: async () => {
+          if (!confirm(`¿Borrar "${s.name}" para siempre? Nadie podrá volver a ver su papel.`)) return;
+          try { await rpc("delete_exchange", { p_admin_token: admin, p_exchange: id }); localStorage.removeItem(adminKey(id)); location.hash = "#/"; }
+          catch (e) { out.replaceChildren(errorBox(e)); }
+        }}, "Borrar intercambio"))));
+  }
+
+  try {
+    await load();
+    poll(load); // el panel admin se pinta una sola vez; el resto se refresca
+  } catch (e) { body.replaceChildren(errorBox(e)); }
+}
+
+async function viewParticipant(token) {
+  stopPoll();
+  render(h("div", { class: "empty" }, "Cargando…"));
+  let me;
+  try { me = await rpc("whoami", { p_token: token }); } catch (e) { return render(errorBox(e)); }
+  if (!me) return render(h("div", { class: "card" }, h("h1", {}, "Enlace inválido"),
+    h("p", {}, "Este enlace no existe o fue reemplazado. Pide uno nuevo a quien organiza.")));
+
+  const box = h("div", { class: "card reveal" });
+  const show = async (btn) => {
+    btn.disabled = true;
+    try {
+      const r = await rpc("draw", { p_token: token });
+      box.replaceChildren(
+        h("div", {}, `${r.name}, en "${me.exchange}" te tocó regalarle a:`),
+        h("div", { class: "paper" }, r.receiver),
+        h("p", { class: "meta" }, "🤫 Guárdalo en secreto. Puedes volver a abrir este enlace para recordarlo."),
+        h("a", { class: "btn alt", href: `#/i/${me.exchange_id}` }, "Ver el intercambio"));
+    } catch (e) { box.append(errorBox(e)); btn.disabled = false; }
+  };
+  const btn = h("button", { class: "btn", onclick: (e) => show(e.target) }, me.drawn ? "Ver mi papel otra vez" : "Sacar mi papel 🎁");
+  box.append(
+    h("h1", {}, `Hola, ${me.name}`),
+    h("p", { class: "sub" }, me.drawn ? `Ya sacaste tu papel en "${me.exchange}".` : `Intercambio "${me.exchange}". Asegúrate de que nadie más vea tu pantalla.`),
+    btn);
+  render(box);
+}
+
+function route() {
+  stopPoll();
+  const [, kind, arg] = (location.hash || "#/").split("/");
+  if (kind === "nuevo") return viewNew();
+  if (kind === "i" && arg) return viewExchange(arg);
+  if (kind === "p" && arg) return viewParticipant(arg);
+  return viewHome();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
