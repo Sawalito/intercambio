@@ -62,7 +62,7 @@
 <body>
 <header><div class="wrap"><a href="#/">🎁 Intercambio</a><a href="#/nuevo" class="btn alt small" style="color:var(--ink)">+ Nuevo</a></div></header>
 <main class="wrap" id="app"></main>
-<footer>Nadie (ni quien organiza) puede ver quién le tocó a quién. Cada persona solo ve su propio papel.</footer>
+<footer>Cada persona solo ve su propio papel. Nadie puede ver quién le tocó a quién sin abrir el enlace de otra persona, y si alguien lo hace, esa persona aparece públicamente como «ya sacó».</footer>
 
 <script>
 const SUPABASE_URL = "https://hdkahdiboajvoelwtbat.supabase.co";
@@ -146,7 +146,7 @@ function viewNew() {
   const btn = h("button", { class: "btn", type: "submit" }, "Crear y repartir papeles");
   const form = h("form", { class: "card", onsubmit: async (ev) => {
     ev.preventDefault(); err.replaceChildren();
-    const list = names.value.split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+    const list = names.value.split(/\n/).map((s) => s.trim()).filter(Boolean);
     const dupes = list.filter((x, i) => list.findIndex((y) => y.toLowerCase() === x.toLowerCase()) !== i);
     if (dupes.length) return err.replaceChildren(errorBox(new Error(`Nombre repetido: ${dupes[0]}. Agrega un apellido o inicial.`)));
     if (list.length < 3) return err.replaceChildren(errorBox(new Error("Se necesitan al menos 3 personas.")));
@@ -220,7 +220,7 @@ async function viewExchange(id) {
     const sel = h("select", { style: "font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line)" },
       s.pending.map((n) => h("option", { value: n }, n)));
     adminArea.replaceChildren(h("h2", {}, "Organizador"), h("div", { class: "card" },
-      h("p", { class: "meta", style: "margin-top:0" }, "Solo tú ves esto (este navegador creó el intercambio). No puedes ver asignaciones."),
+      h("p", { class: "meta", style: "margin-top:0" }, "Solo tú ves esto (este navegador creó el intercambio). Aquí no se muestran asignaciones."),
       s.pending.length ? h("div", { class: "row" },
         h("span", {}, "¿Alguien perdió su enlace?"), sel,
         h("button", { class: "btn small alt", onclick: async () => {
